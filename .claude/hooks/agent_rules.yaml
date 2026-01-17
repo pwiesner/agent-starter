@@ -1,0 +1,105 @@
+version: 1
+
+settings:
+  enabled: true
+
+docs:
+  beads_guide: ".agents/beads.md"
+
+rules:
+  # Block commits with Anthropic Co-Authored-By
+  - id: no-anthropic-coauthor
+    enabled: true
+    trigger:
+      hook: PreToolUse
+      tool: Bash
+      pattern: "git commit"
+    check:
+      type: regex
+      pattern: "Co-Authored-By:.*@anthropic\\.com"
+      action: block
+    message: |
+      BLOCKED: Commit message contains @anthropic.com Co-Authored-By.
+      The author should be configured via git config, not added as a trailer.
+
+  # Block skip-hooks flag on git commit
+  - id: no-skip-hooks
+    enabled: true
+    trigger:
+      hook: PreToolUse
+      tool: Bash
+      pattern: "git commit"
+    check:
+      type: regex
+      pattern: "--no-ver"
+      action: block
+    message: |
+      BLOCKED: Cannot skip pre-commit hooks.
+
+  # Require active bead before editing code
+  - id: require-active-bead
+    enabled: true
+    trigger:
+      hook: PreToolUse
+      tool: "Edit|Write"
+    check:
+      type: command
+      cmd: "bd list --status=in_progress --json"
+      expect: non_empty
+    message: |
+      BLOCKED: No bead is currently in progress.
+
+      Please create or claim a bead before making changes:
+        bd create "Title" --description "..." --acceptance "- [ ] ..."
+        bd update <id> --status=in_progress
+
+      See {docs.beads_guide} for details.
+
+  # Require description AND acceptance when creating beads
+  - id: require-bead-fields
+    enabled: true
+    trigger:
+      hook: PreToolUse
+      tool: Bash
+      pattern: "bd create"
+    check:
+      type: regex_all
+      patterns:
+        - "--description"
+        - "--acceptance"
+      action: require
+    message: |
+      BLOCKED: Missing required fields when creating bead.
+
+      Please include both --description and --acceptance:
+        bd create "Title" --description "What and why" --acceptance "- [ ] Done criteria"
+
+  # Ensure beads JSONL is staged before git commit
+  - id: beads-staged-before-commit
+    enabled: true
+    trigger:
+      hook: PreToolUse
+      tool: Bash
+      pattern: "git commit"
+    check:
+      type: command
+      cmd: |
+        [ ! -f .beads/issues.jsonl ] && exit 0
+        if git diff --quiet .beads/issues.jsonl 2>/dev/null && \
+           git diff --cached --quiet .beads/issues.jsonl 2>/dev/null; then
+          exit 0
+        fi
+        if git diff --cached --name-only 2>/dev/null | grep -q "^.beads/issues.jsonl$"; then
+          if git diff --quiet .beads/issues.jsonl 2>/dev/null; then
+            exit 0
+          fi
+          echo "Beads JSONL has unstaged changes" >&2
+          exit 1
+        fi
+        echo "Beads JSONL has changes but is not staged" >&2
+        exit 1
+      expect: success
+    message: |
+      BLOCKED: Beads JSONL needs to be staged.
+
+      Run: git add .beads/issues.jsonl
