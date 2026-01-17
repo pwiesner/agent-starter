@@ -1,0 +1,18 @@
+# Local Claude settings (machine-specific permissions)
+.claude/settings.local.json
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Beads data - created fresh per clone via setup.sh
+.beads/issues.jsonl
+.beads/interactions.jsonl
+.beads/metadata.json

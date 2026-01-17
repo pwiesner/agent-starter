@@ -12,6 +12,36 @@ bd close <id>         # Complete work
 bd sync               # Sync with git
 ```
 
+## Before You Edit
+
+**You must have an active issue before editing any files.** The hooks will block you otherwise.
+
+```bash
+# Option 1: Claim existing work
+bd ready
+bd update <id> --status in_progress
+
+# Option 2: Create new work
+bd create "Title" \
+  --description "What and why" \
+  --acceptance "- [ ] Done when..."
+bd update <id> --status in_progress
+```
+
+## Creating Issues
+
+**Always include description and acceptance criteria:**
+
+```bash
+bd create "Add user authentication" \
+  --description "Implement login/logout flow using JWT tokens" \
+  --acceptance "- [ ] Login endpoint works
+- [ ] Logout clears token
+- [ ] Protected routes require auth"
+```
+
+The hooks enforce this - `bd create` without these fields will be blocked.
+
 ## Landing the Plane (Session Completion)
 
 **When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
@@ -38,3 +68,8 @@ bd sync               # Sync with git
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
 
+## Additional Resources
+
+- `.agents/beads.md` - Beads quick reference
+- `.beads/README.md` - Beads overview
+- `README.md` - Project documentation for humans
